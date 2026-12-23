@@ -1,0 +1,16 @@
+__pycache__/
+*.pyc
+build/
+.dart_tool/
+.DS_Store
+*.zip
+.mcp.json
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+id_rsa*
+.idea/
+.vscode/
+node_modules/
