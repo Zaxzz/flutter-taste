@@ -51,7 +51,7 @@ target** — reported as-is, not rounded up.
   for `package:flutter/material.dart` on Flutter 3.50.3 only).
 - Widget/golden tests: 10/10 pass; before/after example screenshots
   regenerated with the bundled Inter.
-- Python suite: 43/43 pass.
+- Python suite: 57/57 pass (final v0.1.0 suite; 43 at proof time).
 - `taste_lint.py` on `tagihan_screen.dart`: **23 findings** (16 before the fifth-audit lint expansion) — the
   screen is deliberately spec-literal (hardcoded colors/sizes fitted
   to the frame). A production version should route these through the

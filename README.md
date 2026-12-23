@@ -1,5 +1,7 @@
 # Flutter Taste
 
+[![CI](https://github.com/Zaxzz/flutter-taste/actions/workflows/ci.yml/badge.svg)](https://github.com/Zaxzz/flutter-taste/actions/workflows/ci.yml)
+
 **Anti-slop design skills for Flutter. DESIGN.md in, ThemeData out —
 and a measured check that it matches your Figma.**
 
@@ -24,16 +26,15 @@ estimates, not measurements of a running app. See
 ## Install
 
 ```sh
-npx skills add Zaxzz/flutter-taste
+npx skills add Zaxzz/flutter-taste@v0.1.0
 ```
 
-Requires Node.js ≥ 22.20 (the `skills` CLI requirement) and this
-repo published under that name — if you forked it, use your own
-`owner/repo`. Skills are agent instructions plus scripts your
-agent will run: review `SKILL.md` and `scripts/` before installing
-(`npx skills add Zaxzz/flutter-taste --list` previews), pin to a
-release tag once one exists (`owner/repo@v0.1.0`), and commit the
-generated `skills-lock.json`. Works with Claude Code, Codex, Cursor, Gemini CLI,
+Requires Node.js ≥ 22.20 (the `skills` CLI requirement). If you
+forked it, use your own `owner/repo`. Skills are agent instructions
+plus scripts your agent will run: review `SKILL.md` and `scripts/`
+before installing (`npx skills add Zaxzz/flutter-taste@v0.1.0
+--list` previews), keep the install pinned to a release tag, and
+commit the generated `skills-lock.json`. Works with Claude Code, Codex, Cursor, Gemini CLI,
 OpenCode, and any agent that reads `SKILL.md` skills. Or copy
 `skills/*` into your agent's skills directory manually; each skill
 is self-contained (scripts and references live inside the skill
@@ -64,12 +65,21 @@ fallbacks), `TextTheme`, component themes, and light + dark
 in both modes and warns below WCAG AA. Typos, missing primary,
 translucent colors, and out-of-range numbers are errors, not silent
 defaults (`--strict` makes a below-AA contrast pair exit 1,
-for CI). Zero dependencies, Python 3.8+. The same script is bundled
+for CI). Zero dependencies, Python 3.8+. The generated theme requires
+**Flutter ≥ 3.32** (`CardThemeData` / `DialogThemeData`). On
+Windows, `python3` is usually not on PATH — use `python` or the
+`py` launcher instead (e.g. `py tools/design_md_to_theme.py ...`);
+the same applies to every `python3` command in the skills. The same script is bundled
 inside the `design-system` skill so installed skills keep working.
 
 See the generated output: [`examples/app_theme.dart`](examples/app_theme.dart).
 
 ## Examples (before / after, audit-scored)
+
+The example app in `examples/flutter_app/` is **test-only**: it has
+no platform folders (android/ios/web), so `flutter run` will not
+work — `flutter analyze` and `flutter test` are the supported
+entry points. See its README.
 
 - [Warung POS](examples/kasir-umkm/README.md) — 41 → 92
 - [Student finance tracker](examples/finance-student/README.md) — 47 → 90

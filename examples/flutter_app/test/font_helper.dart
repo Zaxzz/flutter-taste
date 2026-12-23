@@ -2,9 +2,11 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 
-/// Aliases the theme's Inter family to Roboto from the Flutter SDK's
-/// bundled material fonts, so tests measure real text instead of the
-/// square fallback test font. No-op outside a Flutter SDK checkout.
+/// Loads the bundled Inter (assets/fonts/, OFL) under the theme's
+/// Inter family so tests measure real text instead of the square
+/// fallback test font; the SDK's Roboto is only a fallback if the
+/// Inter assets are missing. MaterialIcons come from the SDK.
+/// No-op unless FLUTTER_ROOT is set.
 Future<void> loadExampleFonts() async {
   final root = Platform.environment['FLUTTER_ROOT'];
   if (root == null) return;

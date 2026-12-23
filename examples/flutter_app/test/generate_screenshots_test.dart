@@ -5,9 +5,10 @@
 ///   GENERATE_SCREENSHOTS=1 flutter test \
 ///     test/generate_screenshots_test.dart --update-goldens
 ///
-/// The Inter family name is aliased to Roboto from the Flutter SDK's
-/// bundled material fonts when available (FLUTTER_ROOT), so metrics
-/// are real even though the example app does not bundle Inter.
+/// Screenshots use the bundled Inter (assets/fonts/, OFL) loaded by
+/// font_helper.dart (FLUTTER_ROOT must be set for MaterialIcons);
+/// the SDK's Roboto is only a fallback if the Inter assets are
+/// missing.
 import 'dart:io';
 
 import 'package:flutter/material.dart';
