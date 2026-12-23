@@ -1,6 +1,6 @@
 ---
 name: design-system
-description: Build a Flutter design system from a DESIGN.md or brand brief — tokens, Material 3 ColorScheme, typography, spacing, radius, and a derived dark theme. Use before writing any screen, or when UI colors/spacing look inconsistent or generic.
+description: Build a Flutter design system from a DESIGN.md or brand brief — tokens, Material 3 ColorScheme, typography, spacing, radius, derived dark theme, clean or expressive style profile. Use before writing any screen, or when UI colors/spacing look inconsistent or generic.
 ---
 
 # Design System (Flutter Taste)
@@ -52,8 +52,8 @@ in a widget.
   success/warning/error are status colors, not decoration, and are
   never used as brand fills). Rainbow palettes and purple-blue
   gradients are the #1 AI-slop tell. No gradient, glassmorphism,
-  neumorphism, gradient text, or glow shadow unless the brand
-  brief explicitly asks for it.
+  neumorphism, gradient text, or glow shadow in the default
+  **clean** profile — see style profiles below.
 - **4pt spacing grid.** Every gap is a token
   (4/8/12/16/24/32/48 via `spaceXs/Sm/Smd/Md/Lg/Xl/Xxl`).
   Random values (13, 18, 22) read as machine-generated.
@@ -66,6 +66,39 @@ in a widget.
   fit — cut words instead.
 - **Neutrals carry the design.** Background/surface/text are warm or
   cool grays chosen deliberately, not pure `#FFFFFF` on `#000000`.
+
+## Style profiles: clean (default) vs expressive
+
+DESIGN.md declares the profile under `## Style`:
+
+```md
+## Style
+- profile: clean        # default; flat, no gradient/glass
+# or, for brands that genuinely are expressive:
+- profile: expressive
+- gradientFrom: #7C3AED
+- gradientTo: #2563EB
+```
+
+- **Clean** fits productivity, business, and SaaS UI. The rules in
+  this pack apply as written; the generator emits
+  `brandGradient = null`, `glassBlurSigma = 0`.
+- **Expressive** is for games, social, and creative brands where
+  gradients, glass, hero illustration, or playful motion *are* the
+  brand. Declaring it tokenizes those effects
+  (`AppTokens.brandGradient`, `glassBlurSigma`, `playfulMotion`)
+  instead of banning them — but the discipline stays: one gradient
+  family derived from brand colors (never rainbow, never a new
+  gradient per screen), text over a gradient must pass AA against
+  the *worst* stop, glass only over imagery/gradient (never over
+  plain surfaces where it just blurs nothing), playful motion
+  still respects reduced-motion settings, and touch/contrast/
+  states rules are unchanged. `taste_lint.py --design-md DESIGN.md`
+  reads the profile and stops flagging declared gradient/glass.
+- Never switch a project to expressive on your own to make a
+  screen look richer. If the brief is expressive but DESIGN.md
+  says clean, ask — the profile is a brand decision, recorded in
+  DESIGN.md, not a per-screen mood.
 
 ## Dark mode (derived, not inverted)
 
@@ -96,3 +129,27 @@ in a widget.
   light and dark (run the generator with `--strict` so a failing
   pair cannot slip through as a warning); screenshot both modes
   before building screens.
+
+## Quick prototype mode
+
+When the user asks for a prototype / MVP / demo / "quick" version,
+switch to the short checklist instead of running the full process —
+and say you did. Prototype mode is a labeled shortcut, not a
+lower standard smuggled into production:
+
+- Keep (never skipped): tokens/theme instead of literals, one
+  primary action, touch targets ≥48dp, body-text contrast AA,
+  no overflow at 320dp, semantics/tooltip on icon-only buttons,
+  no fake data presented as real.
+- Skip for now: full empty/loading/error/offline state set (ship
+  content + the one state the demo actually hits), dark-mode
+  screenshot pass, tablet/foldable layout, the full audit rubric,
+  and multi-iteration Figma verification (one visual check max).
+- End with a **prototype debt** list naming exactly what was
+  skipped, so promoting the prototype to production is a
+  checklist, not archaeology.
+
+Prototype specifics: if there is no DESIGN.md yet, generate one
+from a single primary color (defaults fill the rest) instead of
+interviewing the user about the palette; note "palette is a
+placeholder" in the prototype debt list.

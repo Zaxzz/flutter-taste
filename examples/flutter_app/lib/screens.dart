@@ -51,7 +51,7 @@ class EmptyState extends StatelessWidget {
 }
 
 class OrderStepper extends StatelessWidget {
-  OrderStepper({
+  const OrderStepper({
     super.key,
     required this.steps,
     required this.current,

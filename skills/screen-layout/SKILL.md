@@ -76,7 +76,10 @@ Every data screen ships four states, designed — not afterthoughts:
 
 ## Anti-slop checks before you call it done
 
-- No hero gradient banner unless the brand demands it.
+- No hero gradient banner in the clean profile; in a declared
+  expressive profile (`AppTokens.isExpressive`) a hero is allowed
+  if it carries the primary action or key content, not decoration
+  pushing content below the fold.
 - No card-in-card-in-card nesting; one surface level per group.
 - Icons from one family (Material Symbols *or* Cupertino), one weight.
 - If removing an element changes nothing, remove it.
@@ -87,3 +90,26 @@ Every data screen ships four states, designed — not afterthoughts:
 - Semantics: images/charts carry a label describing the takeaway;
   reading order matches visual order; decorative elements are
   excluded from semantics.
+
+## Quick prototype mode
+
+When the user asks for a prototype / MVP / demo / "quick" version,
+switch to the short checklist instead of running the full process —
+and say you did. Prototype mode is a labeled shortcut, not a
+lower standard smuggled into production:
+
+- Keep (never skipped): tokens/theme instead of literals, one
+  primary action, touch targets ≥48dp, body-text contrast AA,
+  no overflow at 320dp, semantics/tooltip on icon-only buttons,
+  no fake data presented as real.
+- Skip for now: full empty/loading/error/offline state set (ship
+  content + the one state the demo actually hits), dark-mode
+  screenshot pass, tablet/foldable layout, the full audit rubric,
+  and multi-iteration Figma verification (one visual check max).
+- End with a **prototype debt** list naming exactly what was
+  skipped, so promoting the prototype to production is a
+  checklist, not archaeology.
+
+Prototype specifics: content state first, one primary action,
+320dp check. Empty/error states go on the debt list unless the
+demo flow hits them.

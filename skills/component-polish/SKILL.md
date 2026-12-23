@@ -83,7 +83,11 @@ do not import Material card styling into a Cupertino screen.
 
 - 200–300ms, `Curves.easeOutCubic` in, `easeIn` out. Animate
   opacity/position/scale of *one* property group, not everything.
-- No bounce/elastic on productivity UI. Respect
+- No bounce/elastic on productivity (clean-profile) UI. In a
+  declared expressive profile (`AppTokens.playfulMotion`) bounce/
+  elastic is allowed on brand moments (reactions, rewards, hero
+  entrances) — never on navigation, forms, or destructive flows.
+  Respect
   `MediaQuery.disableAnimations` (and `accessibleNavigation`):
   reduced motion means instant state change, not a slower one.
 - Page transitions follow the platform; shared-element/hero
@@ -106,9 +110,39 @@ do not import Material card styling into a Cupertino screen.
 - Every interactive component shows pressed/selected/disabled/
   focus states; icon-only buttons carry tooltip + semantics.
 
+## Expressive profile components
+
+Only when DESIGN.md declares `profile: expressive`
+(`AppTokens.isExpressive`): gradient fills come from
+`AppTokens.brandGradient` (one family, primary actions and hero
+surfaces only — not every card), glass surfaces use
+`AppTokens.glassBlurSigma` over imagery/gradient with a scrim
+that keeps text AA, and larger radius/hero illustration are
+brand choices, not per-component improvisation. Clean-profile
+projects keep the flat rules above, full stop.
+
 ## Done when
 
 - Same component looks identical everywhere it appears (grep for
   one-off `styleFrom` overrides and delete them into the theme).
 - Screenshot at light + dark: borders visible, text contrast AA,
   nothing relies on shadow alone to separate surfaces.
+
+## Quick prototype mode
+
+When the user asks for a prototype / MVP / demo / "quick" version,
+switch to the short checklist instead of running the full process —
+and say you did. Prototype mode is a labeled shortcut, not a
+lower standard smuggled into production:
+
+- Keep (never skipped): tokens/theme instead of literals, one
+  primary action, touch targets ≥48dp, body-text contrast AA,
+  no overflow at 320dp, semantics/tooltip on icon-only buttons,
+  no fake data presented as real.
+- Skip for now: full empty/loading/error/offline state set (ship
+  content + the one state the demo actually hits), dark-mode
+  screenshot pass, tablet/foldable layout, the full audit rubric,
+  and multi-iteration Figma verification (one visual check max).
+- End with a **prototype debt** list naming exactly what was
+  skipped, so promoting the prototype to production is a
+  checklist, not archaeology.

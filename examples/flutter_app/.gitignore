@@ -1,4 +1,5 @@
 .dart_tool/
 build/
 .packages
-pubspec.lock
+# pubspec.lock is committed on purpose: this is an app, CI should
+# resolve the exact dependency versions that were tested.

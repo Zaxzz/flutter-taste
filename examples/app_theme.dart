@@ -4,6 +4,7 @@
 // (or loaded via google_fonts) — Flutter silently falls back to the
 // platform font if it is missing, and every metric shifts.
 // Requires Flutter >= 3.32 (CardThemeData/DialogThemeData).
+// Style profile: clean (declared in DESIGN.md ## Style).
 import 'package:flutter/material.dart';
 
 /// Design tokens — the single source of truth for spacing and radius.
@@ -27,6 +28,16 @@ abstract final class AppTokens {
   static const Color warning = Color(0xFFB45309);
   static const Color successDark = Color(0xFF4ACE7C);
   static const Color warningDark = Color(0xFFD78242);
+  // Style profile from DESIGN.md. Clean (default): flat, no brand
+  // gradient, no glass. Expressive is a declared opt-in — use these
+  // tokens for gradient/glass/playful motion instead of inventing
+  // per-widget values, and check text contrast against the worst
+  // gradient stop.
+  static const String styleProfile = 'clean';
+  static const bool isExpressive = false;
+  static const LinearGradient? brandGradient = null;
+  static const double glassBlurSigma = 0;
+  static const bool playfulMotion = false;
 }
 
 abstract final class AppTheme {

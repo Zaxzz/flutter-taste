@@ -23,8 +23,13 @@ Usage:
     python3 figma_diff.py figma.png golden.png [--tolerance 12]
                           [--target 98] [--json]
 
-Exit code: 0 if similarity and foreground_similarity both meet the
-target, 1 if below, 2 on error (size mismatch, unsupported PNG).
+Exit code: 0 if the gated score(s) meet the target, 1 if below,
+2 on error (size mismatch, unsupported PNG). Default gate is both
+similarity and foreground_similarity; `--gate similarity` exists
+for golden-vs-golden regression checks (same render, committed
+baseline), where foreground gating would double-count text
+anti-aliasing noise — it is not a weaker Figma gate and the output
+flags it as non-default.
 A passing score is necessary, not sufficient: structural diffs
 (swapped sections, wrong text) still gate the result — see the
 figma-verify skill.
@@ -340,6 +345,12 @@ def main(argv=None):
                     help="per-channel delta allowed (default 12)")
     ap.add_argument("--target", type=float, default=98.0,
                     help="similarity %% required (default 98)")
+    ap.add_argument("--gate", choices=("both", "similarity",
+                                        "foreground"),
+                    default="both",
+                    help="which score(s) must meet --target "
+                         "(default both; similarity-only is for "
+                         "golden regression checks)")
     ap.add_argument("--json", action="store_true", help="JSON output")
     args = ap.parse_args(argv)
     if not 0 <= args.tolerance <= 255:
@@ -352,16 +363,20 @@ def main(argv=None):
             OverflowError, MemoryError) as e:
         print(f"error: {e}", file=sys.stderr)
         return 2
-    passed = (result.pop("_sim_raw") >= args.target
-              and result.pop("_fg_raw") >= args.target)
+    sim_raw = result.pop("_sim_raw")
+    fg_raw = result.pop("_fg_raw")
+    passed = {"both": sim_raw >= args.target and fg_raw >= args.target,
+              "similarity": sim_raw >= args.target,
+              "foreground": fg_raw >= args.target}[args.gate]
     result["target"] = args.target
+    result["gate"] = args.gate
     result["passed"] = passed
     warnings = []
-    if args.tolerance != 12 or args.target != 98:
+    if args.tolerance != 12 or args.target != 98 or args.gate != "both":
         warnings.append(
             f"NON-DEFAULT PARAMETERS (tolerance {args.tolerance}, "
-            f"target {args.target:g}) — not comparable to the "
-            "standard 98% @ tolerance 12 gate")
+            f"target {args.target:g}, gate {args.gate}) — not "
+            "comparable to the standard 98% @ tolerance 12 both-gate")
     if any(result["non_opaque_pixels"].values()):
         warnings.append(
             "non-opaque pixels composited over white "

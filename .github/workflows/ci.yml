@@ -5,33 +5,81 @@ on:
     branches: [main]
   pull_request:
 
+# Least privilege: CI only reads the repo. Actions are pinned to
+# full commit SHAs (version in the comment) so a moved tag cannot
+# silently change what runs here.
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   python:
-    name: Python tools
+    name: Python tools (${{ matrix.python-version }})
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        # The tools claim Python 3.10+; CI proves the floor and a
+        # current version instead of trusting the claim.
+        python-version: ["3.10", "3.12"]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: "3.12"
+          python-version: ${{ matrix.python-version }}
       - name: Run Python test suite
         run: python -m unittest discover -s test -v
 
   flutter:
     name: Flutter example app
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: examples/flutter_app
     steps:
-      - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
+          # Pinned so a new stable cannot break CI unannounced;
+          # bump deliberately. (Generated themes target
+          # Flutter >= 3.32; that floor is not CI-tested.)
+          flutter-version: "3.50.4"
           channel: stable
           cache: true
       - name: Install dependencies
         run: flutter pub get
       - name: Analyze
+        # --no-fatal-infos: the only infos are the known
+        # material.dart deprecation notes kept for compatibility
+        # with Flutter >= 3.32 (see docs/KNOWN_LIMITATIONS.md).
         run: flutter analyze --no-fatal-infos
       - name: Test
         run: flutter test
+      - name: Golden screenshots (tolerance diff vs committed)
+        # Regenerate the before/after + tagihan goldens and diff
+        # them against the committed PNGs with the pack's own
+        # figma_diff.py. Similarity gate at 99% (tolerance 12):
+        # exact-match goldens break on anti-aliasing differences
+        # between Flutter patch versions, a moved element or wrong
+        # text drops similarity far below 99.
+        env:
+          GENERATE_SCREENSHOTS: "1"
+        run: |
+          export FLUTTER_ROOT="$(dirname "$(dirname "$(command -v flutter)")")"
+          goldens="kasir-umkm/before.png kasir-umkm/after.png finance-student/before.png finance-student/after.png laundry/before.png laundry/after.png figma-mcp-test/flutter.png"
+          for f in $goldens; do
+            mkdir -p "/tmp/golden-orig/$(dirname "$f")"
+            cp "../$f" "/tmp/golden-orig/$f"
+          done
+          flutter test test/generate_screenshots_test.dart test/tagihan_golden_test.dart --update-goldens
+          fail=0
+          for f in $goldens; do
+            echo "== $f"
+            python3 ../../tools/figma_diff.py "/tmp/golden-orig/$f" "../$f" --target 99 --gate similarity || fail=1
+          done
+          exit $fail

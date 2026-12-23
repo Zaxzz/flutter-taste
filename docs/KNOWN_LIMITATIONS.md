@@ -1,9 +1,22 @@
-# Known limitations (v0.1)
+# Known limitations (v0.2.1)
 
-Honest list, updated by the fifth full audit (2026-12-20), which
-installed Flutter 3.50.3 / Dart 3.14.3 and compile-checked
-everything. Items are ordered by how much they can mislead a user
+Honest list, updated for v0.2.1 (2026-12-23) after external
+review of v0.1.0 and two follow-up audits. Items are ordered by how much they can mislead a user
 if unstated.
+
+## Scope
+
+- UI/visual layer only. No state management, routing, API/data
+  layer, offline sync, folder architecture, or rebuild
+  performance guidance — pair with your own architecture rules.
+- The clean profile is opinionated flat/productivity design.
+  Expressive brands must declare `profile: expressive` in
+  DESIGN.md; even then the pack's taste is "disciplined
+  expressive" (one gradient family, worst-stop AA), not a
+  game/social design system.
+- Quick prototype mode deliberately skips states, dark mode, and
+  full verification. Its output is a demo with a debt list, not
+  production UI; the debt list is the contract.
 
 ## Claims vs evidence
 
@@ -15,7 +28,14 @@ if unstated.
   `package:flutter/material.dart` is deprecated after Flutter
   3.47 in favor of a future `material_ui` package — the generated
   code keeps the classic import for compatibility) and widget
-  tests in light + dark and at 320dp with 2× text.
+  tests in light + dark and at 320dp with 2× text. CI also
+  regenerates the golden screenshots and tolerance-diffs them
+  against the committed PNGs (99% similarity gate, own
+  figma_diff.py); locally that regeneration is byte-identical,
+  the 1% headroom exists for anti-aliasing drift between Flutter
+  patch versions. CI pins Flutter and action SHAs and runs the
+  Python suite on 3.10 and 3.12; the Flutter ≥ 3.32 floor for
+  generated themes is not CI-tested.
 - Example audit scores (41→92 etc.) are still **rubric estimates**
   applied by the pack's author. They rank the redesign; they are
   not measurements of a running app, and another auditor applying
@@ -33,9 +53,20 @@ if unstated.
   (`taste_lint.py`, bundled with `ui-audit`) for hard-coded
   colors/spacing/font sizes/radius/letter-spacing, gradients,
   shadows/elevation/blur, non-allowlisted Cupertino colors, and
-  emoji icons. It cannot see through variables or judge layout;
-  it is not an analyzer plugin and nothing forces an agent to
-  run it. A clean run does not prove taste.
+  emoji icons. Since v0.2.1 it also tracks literals behind
+  variables/alias chains, arrow/single-return functions and
+  getters, and imported cross-file top-level / static constants
+  (prefixed imports included; lint the whole lib/ tree).
+  Reassigned or multiply-declared names are dropped rather than
+  guessed, runtime-computed values and constants in packages
+  outside the linted tree are not tracked, and it cannot judge
+  layout. It is not an analyzer plugin and nothing forces an
+  agent to run it. A clean run does not prove taste.
+- `audit_score.py` makes the mechanical part of ui-audit
+  deterministic (fixed deductions, score ceiling), but hierarchy,
+  real contrast ratios, dp target sizes, state quality, and dark
+  rendering still need eyes. A ceiling of 100 means "no
+  mechanical findings", not "good design".
 - Tablet/landscape/foldable and Cupertino token guidance exist
   as rules, not as tested example screens.
 - Chart/data-viz guidance covers palette, labeling, and semantics;
@@ -52,6 +83,13 @@ if unstated.
   Flutter renderers, so a small residual on glyph edges is noise,
   not a layout error. Foreground similarity reduces — but does not
   eliminate — score inflation on sparse screens.
+- Foreground targets depend on screen type: image-heavy screens
+  can reach ≥98%, mixed content 85–95%, text-heavy sparse
+  screens often cap far lower (this pack's proof: 69.54%) from
+  glyph rasterization alone. The skill now requires choosing
+  the target before iterating and gating text-heavy screens on
+  zero structural diffs; a foreground number without the screen
+  type is meaningless.
 - Foreground is defined against the design image's exact mode
   (most common) color, for both images. On a screen where one
   photo/gradient legitimately covers most pixels, foreground

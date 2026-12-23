@@ -167,7 +167,24 @@ So budget calls like money:
    elements. A frame reproduced with fixed pixel heights will
    break on the next device size and at 2.0× text scale; 1:1 at
    one size that shatters at another is not done.
-3. **Render** a golden at the export's pixel size:
+3. **Render** a golden at the export's pixel size. Generate the
+   test instead of hand-writing it — the bundled helper reads the
+   export PNG's real dimensions and emits the setUpAll font
+   loading, MaterialIcons, frozen text scale/locale, and exact
+   physicalSize/DPR that hand-written goldens get wrong:
+
+   ```sh
+   python3 <skill-dir>/scripts/figma_setup.py --png figma.png --dpr 2 \
+       --screen-import package:my_app/screens/home_screen.dart \
+       --screen-class HomeScreen \
+       --theme-import package:my_app/theme/app_theme.dart \
+       --font-family Inter --font-asset assets/fonts/Inter.ttf \
+       -o test/goldens/home_figma_test.dart
+   ```
+
+   It refuses to overwrite without `--force` and rejects exports
+   whose pixels are not divisible by the DPR. The manual shape it
+   emits:
 
    ```dart
    // test/goldens/<screen>_test.dart
@@ -231,11 +248,18 @@ So budget calls like money:
 6. **Stop** when similarity *and* foreground similarity ≥ target
    (default 98% at tolerance Δ≤12) with zero structural diffs, or
    after 5 iterations — then report remaining diffs honestly
-   instead of looping forever. On text-heavy sparse screens
-   foreground ≥98% may be unreachable from glyph-edge
-   rasterization alone (this pack's own proof: 96.98% / 69.54%
-   foreground); that is a below-target report, never a reason
-   to widen tolerance, lower the target, or crop. Text anti-aliasing and shadow blur
+   instead of looping forever. Pick the foreground target by
+   screen type *before* iterating, and record it in the report:
+   image/illustration-heavy screens can reach foreground ≥98%;
+   mixed content screens realistically land 85–95%; text-heavy
+   sparse screens (mostly glyphs on a flat background) often cap
+   far lower from glyph-edge rasterization alone — this pack's
+   own proof is 96.98% similarity / 69.54% foreground on exactly
+   that screen type. For text-heavy screens the gate is:
+   similarity ≥98% *or* every remaining diff is named glyph-edge
+   noise in the structural list, with zero structural diffs.
+   That is a below-target report with evidence, never a reason
+   to widen tolerance, lower the target after the fact, or crop. Text anti-aliasing and shadow blur
    differ between Figma and Flutter renderers; a small residual
    concentrated on glyph edges is renderer noise, name it as such
    rather than chasing it with offsets.
@@ -296,3 +320,27 @@ Not verified: <other sizes / dark mode / states, or none>
   OAuth in the browser. Don't burn a 20-calls/month seat
   re-fetching what a cached spec already says. Never call MCP
   write tools from this skill (see call budget, rule 6).
+
+## Quick prototype mode
+
+When the user asks for a prototype / MVP / demo / "quick" version,
+switch to the short checklist instead of running the full process —
+and say you did. Prototype mode is a labeled shortcut, not a
+lower standard smuggled into production:
+
+- Keep (never skipped): tokens/theme instead of literals, one
+  primary action, touch targets ≥48dp, body-text contrast AA,
+  no overflow at 320dp, semantics/tooltip on icon-only buttons,
+  no fake data presented as real.
+- Skip for now: full empty/loading/error/offline state set (ship
+  content + the one state the demo actually hits), dark-mode
+  screenshot pass, tablet/foldable layout, the full audit rubric,
+  and multi-iteration Figma verification (one visual check max).
+- End with a **prototype debt** list naming exactly what was
+  skipped, so promoting the prototype to production is a
+  checklist, not archaeology.
+
+Prototype specifics: one render + one diff at most, report the
+numbers and structural diffs, and put "full figma-verify loop"
+on the prototype debt list. Never claim 1:1 from a prototype
+pass.

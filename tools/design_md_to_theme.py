@@ -6,7 +6,7 @@ design tokens, a *complete* Material 3 ColorScheme (containers,
 surface containers, outlines — not just the required roles, whose
 unspecified values fall back to unrelated colors in Flutter),
 TextTheme, component themes, and ThemeData (light + dark).
-No dependencies. Python 3.8+.
+No dependencies. Python 3.10+.
 
 DESIGN.md format (only Colors/primary is required):
 
@@ -37,6 +37,19 @@ DESIGN.md format (only Colors/primary is required):
     - small: 8
     - medium: 12
     - large: 16
+
+    ## Style
+    - profile: clean          (clean | expressive; default clean)
+    - gradientFrom: #7C3AED   (expressive only; defaults to primary)
+    - gradientTo: #2563EB     (expressive only; defaults to accent)
+
+The clean profile (default) is flat: no brand gradient token, no
+glass blur. The expressive profile is an explicit opt-in for brands
+that genuinely use gradients / glass / playful motion (games,
+social, creative brands): it emits AppTokens.brandGradient,
+glassBlurSigma and playfulMotion so those effects are tokenized
+instead of improvised per widget. Declaring gradient colors under
+the clean profile is an error, not a silent override.
 
 Keys are case-insensitive; `**bold**` keys, trailing comments
 (`#112233 // brand`) and unit suffixes (`15px`, `8dp`, `13sp`) are
@@ -73,6 +86,7 @@ DEFAULTS = {
     },
     "spacing": {"base": "4"},
     "radius": {"small": "8", "medium": "12", "large": "16"},
+    "style": {"profile": "clean"},
 }
 KNOWN_KEYS = {
     "colors": {"primary", "accent", "background", "surface", "text",
@@ -81,8 +95,11 @@ KNOWN_KEYS = {
                    "body", "label"},
     "spacing": {"base"},
     "radius": {"small", "medium", "large"},
+    "style": {"profile", "gradientfrom", "gradientto"},
 }
-CANONICAL = {"fontfamily": "fontFamily"}
+CANONICAL = {"fontfamily": "fontFamily",
+             "gradientfrom": "gradientFrom",
+             "gradientto": "gradientTo"}
 
 HEX_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
 KV_RE = re.compile(r"^\s*[-*]?\s*\*{0,2}([A-Za-z][\w ]*?)\*{0,2}\s*[:=]\s*(.+?)\s*$")
@@ -157,6 +174,7 @@ def parse_design_md(text):
         key = kv.group(1).strip().lower()
         if key == "font family":
             key = "fontfamily"
+        key = key.replace(" ", "") if section == "style" else key
         if key not in KNOWN_KEYS[section]:
             raise ValueError(
                 f"line {lineno}: unknown key '{kv.group(1).strip()}' in "
@@ -218,6 +236,27 @@ def parse_design_md(text):
     if radii != sorted(radii):
         raise ValueError(
             f"radius must ascend small <= medium <= large, got {radii}")
+    style = data["style"]
+    profile = style["profile"].strip().lower()
+    if profile not in ("clean", "expressive"):
+        raise ValueError(
+            f"style/profile must be 'clean' or 'expressive', "
+            f"got {style['profile']!r}")
+    style["profile"] = profile
+    for key in ("gradientFrom", "gradientTo"):
+        if key in style and not HEX_RE.match(style[key]):
+            raise ValueError(
+                f"style/{key} is not a 6-digit hex color: "
+                f"{style[key]!r}")
+    if profile == "clean" and any(
+            k in style for k in ("gradientFrom", "gradientTo")):
+        raise ValueError(
+            "style/gradientFrom|gradientTo declared under the clean "
+            "profile — set 'profile: expressive' if this brand "
+            "really uses gradients, or remove the gradient colors")
+    if profile == "expressive":
+        style.setdefault("gradientFrom", data["colors"]["primary"])
+        style.setdefault("gradientTo", data["colors"]["accent"])
     return brand, data
 
 
@@ -392,6 +431,17 @@ def contrast_report(data):
 
 def generate(brand, data):
     t, s, r = data["typography"], data["spacing"], data["radius"]
+    style = data.get("style", {"profile": "clean"})
+    expressive = style.get("profile") == "expressive"
+    if expressive:
+        gradient_dart = (
+            "LinearGradient(\n"
+            "      begin: Alignment.topLeft,\n"
+            "      end: Alignment.bottomRight,\n"
+            f"      colors: [{dart_color(style['gradientFrom'])}, "
+            f"{dart_color(style['gradientTo'])}])")
+    else:
+        gradient_dart = "null"
     base = float(s["base"])
     light = scheme_colors(data, False)
     dark = scheme_colors(data, True)
@@ -410,6 +460,7 @@ def generate(brand, data):
 // (or loaded via google_fonts) — Flutter silently falls back to the
 // platform font if it is missing, and every metric shifts.
 // Requires Flutter >= 3.32 (CardThemeData/DialogThemeData).
+// Style profile: {'expressive' if expressive else 'clean'} (declared in DESIGN.md ## Style).
 import 'package:flutter/material.dart';
 
 /// Design tokens — the single source of truth for spacing and radius.
@@ -433,6 +484,16 @@ abstract final class AppTokens {{
   static const Color warning = {dart_color(light['_warning'])};
   static const Color successDark = {dart_color(dark['_success'])};
   static const Color warningDark = {dart_color(dark['_warning'])};
+  // Style profile from DESIGN.md. Clean (default): flat, no brand
+  // gradient, no glass. Expressive is a declared opt-in — use these
+  // tokens for gradient/glass/playful motion instead of inventing
+  // per-widget values, and check text contrast against the worst
+  // gradient stop.
+  static const String styleProfile = '{style.get("profile", "clean")}';
+  static const bool isExpressive = {str(expressive).lower()};
+  static const LinearGradient? brandGradient = {gradient_dart};
+  static const double glassBlurSigma = {16 if expressive else 0};
+  static const bool playfulMotion = {str(expressive).lower()};
 }}
 
 abstract final class AppTheme {{

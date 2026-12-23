@@ -1,3 +1,5 @@
+include: package:flutter_lints/flutter.yaml
+
 analyzer:
   exclude:
     - build/**
@@ -6,6 +8,8 @@ analyzer:
     strict-inference: true
 linter:
   rules:
+    # Beyond flutter_lints recommended: this repo preaches taste,
+    # so its own example holds the stricter line.
     - avoid_print
     - prefer_const_constructors
     - prefer_final_locals

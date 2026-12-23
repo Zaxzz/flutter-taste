@@ -1,14 +1,14 @@
-/// Regenerates the README before/after screenshots from real Flutter
-/// renders. Opt-in because it needs a real font file (the test
-/// fallback font renders text as boxes):
-///
-///   GENERATE_SCREENSHOTS=1 flutter test \
-///     test/generate_screenshots_test.dart --update-goldens
-///
-/// Screenshots use the bundled Inter (assets/fonts/, OFL) loaded by
-/// font_helper.dart (FLUTTER_ROOT must be set for MaterialIcons);
-/// the SDK's Roboto is only a fallback if the Inter assets are
-/// missing.
+// Regenerates the README before/after screenshots from real Flutter
+// renders. Opt-in because it needs a real font file (the test
+// fallback font renders text as boxes):
+//
+//   GENERATE_SCREENSHOTS=1 flutter test \
+//     test/generate_screenshots_test.dart --update-goldens
+//
+// Screenshots use the bundled Inter (assets/fonts/, OFL) loaded by
+// font_helper.dart (FLUTTER_ROOT must be set for MaterialIcons);
+// the SDK's Roboto is only a fallback if the Inter assets are
+// missing.
 import 'dart:io';
 
 import 'package:flutter/material.dart';
